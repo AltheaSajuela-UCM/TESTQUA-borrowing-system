@@ -138,7 +138,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // --- 5. ITEM CATALOG (loaded from the backend) ---
-    // Item photo (image_path is relative to the site root); falls back to the old placeholder if missing/broken.
     const IMAGE_BASE = '../../../../';
     function placeholderHtml(it) {
         return it.category === 'Academic'
@@ -171,6 +170,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function catKey(category) { return category === 'Academic' ? 'academic' : 'non-academic'; }
     function yesNo(v) { return (v === 1 || v === '1' || v === true) ? 'Yes' : 'No'; }
+    function requiresWaiver(item) {
+        return item && (item.requires_waiver == 1 || item.requires_waiver === true || String(item.requires_waiver).toLowerCase() === 'yes');
+    }
 
     async function loadItems() {
         try {
@@ -241,7 +243,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (searchInput) searchInput.addEventListener('input', renderItems);
     if (statusFilter) statusFilter.addEventListener('change', renderItems);
 
-    // --- 6. DETAILS VIEW + BORROW REQUEST ---
+    // --- 6. DETAILS VIEW + WAIVER HERO CARD + BORROW REQUEST ---
     const catalogView = document.getElementById('catalogView');
     const detailsView = document.getElementById('detailsView');
     const backToCatalogLink = document.getElementById('backToCatalogLink');
@@ -258,6 +260,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const detailStatusContainer = document.getElementById('detailStatusContainer');
     const detailActionBtn = document.getElementById('detailActionBtn');
     const detailImageBox = document.getElementById('detailImageBox');
+
+    // Hero card elements
+    const waiverHeroModal = document.getElementById('waiverHeroModal');
+    const closeHeroModalBtn = document.getElementById('closeHeroModalBtn');
+    const cancelHeroBtn = document.getElementById('cancelHeroBtn');
+    const confirmBorrowHeroBtn = document.getElementById('confirmBorrowHeroBtn');
+    const doneHeroBtn = document.getElementById('doneHeroBtn');
+
+    const heroCardBadge = document.getElementById('heroCardBadge');
+    const heroWaiverTitle = document.getElementById('heroWaiverTitle');
+    const heroWaiverSubtitle = document.getElementById('heroWaiverSubtitle');
+    const heroFormSection = document.getElementById('heroFormSection');
+    const heroResultSection = document.getElementById('heroResultSection');
+
+    const heroItemName = document.getElementById('heroItemName');
+    const heroItemCode = document.getElementById('heroItemCode');
+    const heroReturnDate = document.getElementById('heroReturnDate');
+    const heroWaiverHeading = document.getElementById('heroWaiverHeading');
+    const heroWaiverText = document.getElementById('heroWaiverText');
+    const heroIdNotice = document.getElementById('heroIdNotice');
+    const heroAgreeRow = document.getElementById('heroAgreeRow');
+    const heroWaiverCheckbox = document.getElementById('heroWaiverCheckbox');
+    const heroErrorMsg = document.getElementById('heroErrorMsg');
+
+    const heroResultIcon = document.getElementById('heroResultIcon');
+    const heroResultTitle = document.getElementById('heroResultTitle');
+    const heroResultText = document.getElementById('heroResultText');
 
     // Expected-return-date picker, added next to the Borrow button
     let returnWrap = null;
@@ -277,6 +306,85 @@ document.addEventListener('DOMContentLoaded', () => {
         returnDateInput.min = t.getFullYear() + '-' +
             String(t.getMonth() + 1).padStart(2, '0') + '-' +
             String(t.getDate()).padStart(2, '0');
+    }
+
+    function setHeroError(message) {
+        if (!heroErrorMsg) return;
+        if (message) {
+            heroErrorMsg.textContent = message;
+            heroErrorMsg.style.display = 'block';
+        } else {
+            heroErrorMsg.textContent = '';
+            heroErrorMsg.style.display = 'none';
+        }
+    }
+
+    function openWaiverHeroCard(item, expectedDate) {
+        if (!waiverHeroModal || !item) return;
+        const needsWaiver = requiresWaiver(item);
+        const needsId = item.requires_id_surrender == 1 || item.requires_id_surrender === true;
+
+        heroFormSection.style.display = 'block';
+        heroResultSection.style.display = 'none';
+        setHeroError('');
+
+        heroCardBadge.textContent = needsWaiver ? 'Borrower Waiver Required' : 'Borrow Confirmation';
+        heroWaiverTitle.textContent = needsWaiver
+            ? `Waiver Agreement — ${item.name}`
+            : `Confirm Borrow — ${item.name}`;
+        heroWaiverSubtitle.textContent = needsWaiver
+            ? 'Please review and accept the waiver in this hero card to submit your borrow request.'
+            : 'Review your borrowing details below to submit your request.';
+
+        heroItemName.textContent = item.name;
+        heroItemCode.textContent = item.item_code;
+        heroReturnDate.textContent = expectedDate;
+
+        if (needsWaiver) {
+            heroWaiverHeading.textContent = 'Borrower Waiver & Responsibility Terms';
+            heroWaiverText.textContent =
+                'I will take proper care of this borrowed item and return it on or before the agreed return date. ' +
+                'I accept full responsibility for any loss, damage, or late return and agree to follow the SAO borrowing terms.';
+            heroAgreeRow.style.display = 'flex';
+            heroWaiverCheckbox.checked = false;
+            confirmBorrowHeroBtn.textContent = 'Accept Waiver & Submit';
+        } else {
+            heroWaiverHeading.textContent = 'Borrowing Reminder';
+            heroWaiverText.textContent =
+                'No separate waiver is required for this item, but you agree to return it in good condition on or before the expected return date.';
+            heroAgreeRow.style.display = 'none';
+            heroWaiverCheckbox.checked = true;
+            confirmBorrowHeroBtn.textContent = 'Confirm & Submit Request';
+        }
+
+        heroIdNotice.style.display = needsId ? 'block' : 'none';
+        confirmBorrowHeroBtn.disabled = false;
+        waiverHeroModal.classList.add('open');
+        waiverHeroModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeWaiverHeroCard(returnToCatalogAfterSuccess = false) {
+        if (!waiverHeroModal) return;
+        waiverHeroModal.classList.remove('open');
+        waiverHeroModal.setAttribute('aria-hidden', 'true');
+        setHeroError('');
+        if (detailActionBtn && selectedItem && selectedItem.status === 'available') {
+            detailActionBtn.disabled = false;
+        }
+        if (returnToCatalogAfterSuccess) {
+            showCatalog();
+        }
+    }
+
+    function showHeroResult(isSuccess, title, message, shouldReturnToCatalog = false) {
+        heroFormSection.style.display = 'none';
+        heroResultSection.style.display = 'block';
+        heroResultIcon.textContent = isSuccess ? '✓' : '!';
+        heroResultIcon.classList.toggle('error', !isSuccess);
+        heroResultTitle.textContent = title;
+        heroResultText.textContent = message;
+        doneHeroBtn.dataset.returnCatalog = shouldReturnToCatalog ? 'true' : 'false';
+        doneHeroBtn.textContent = shouldReturnToCatalog ? 'Back to Catalog' : 'Close';
     }
 
     function showDetails(item) {
@@ -318,22 +426,56 @@ document.addEventListener('DOMContentLoaded', () => {
     if (backBtn) backBtn.addEventListener('click', showCatalog);
 
     if (detailActionBtn) {
-        detailActionBtn.addEventListener('click', async () => {
+        detailActionBtn.addEventListener('click', () => {
             if (!selectedItem || selectedItem.status !== 'available') return;
             if (!returnDateInput.value) {
-                alert('Please choose an expected return date.');
+                openWaiverHeroCard(selectedItem, 'Not selected');
+                setHeroError('Please select an expected return date on the item details first.');
+                confirmBorrowHeroBtn.disabled = true;
                 return;
             }
-            // Digital waiver & terms acknowledgement (only for items that require one)
-            let waiverAccepted = false;
-            if (selectedItem.requires_waiver == 1) {
-                waiverAccepted = confirm(
-                    'BORROWER WAIVER\n\nI will take care of this item and return it on the agreed date. ' +
-                    'I accept responsibility for any loss or damage and agree to the SAO borrowing terms.\n\n' +
-                    'Press OK to accept and submit your request.');
-                if (!waiverAccepted) return;
+            openWaiverHeroCard(selectedItem, returnDateInput.value);
+        });
+    }
+
+    if (closeHeroModalBtn) {
+        closeHeroModalBtn.addEventListener('click', () => closeWaiverHeroCard(false));
+    }
+    if (cancelHeroBtn) {
+        cancelHeroBtn.addEventListener('click', () => closeWaiverHeroCard(false));
+    }
+    if (waiverHeroModal) {
+        waiverHeroModal.addEventListener('click', (e) => {
+            if (e.target === waiverHeroModal) {
+                closeWaiverHeroCard(false);
             }
-            detailActionBtn.disabled = true;
+        });
+    }
+    if (doneHeroBtn) {
+        doneHeroBtn.addEventListener('click', () => {
+            const goCatalog = doneHeroBtn.dataset.returnCatalog === 'true';
+            closeWaiverHeroCard(goCatalog);
+        });
+    }
+
+    if (confirmBorrowHeroBtn) {
+        confirmBorrowHeroBtn.addEventListener('click', async () => {
+            if (!selectedItem || selectedItem.status !== 'available') return;
+            if (!returnDateInput || !returnDateInput.value) {
+                setHeroError('Please choose an expected return date before submitting.');
+                return;
+            }
+
+            const needsWaiver = requiresWaiver(selectedItem);
+            if (needsWaiver && !heroWaiverCheckbox.checked) {
+                setHeroError('Please check the waiver agreement box before submitting your request.');
+                return;
+            }
+
+            setHeroError('');
+            confirmBorrowHeroBtn.disabled = true;
+            confirmBorrowHeroBtn.textContent = 'Submitting...';
+
             try {
                 const res = await fetch(API_URL, {
                     method: 'POST',
@@ -342,22 +484,38 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({
                         item_id: selectedItem.id,
                         expected_return_date: returnDateInput.value,
-                        waiver_accepted: waiverAccepted
+                        waiver_accepted: needsWaiver ? true : false
                     })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    alert('Borrow request submitted. A working scholar will review it.' +
-                          (data.requires_id_surrender ? '\n\nRemember to bring your school ID: it is held while you borrow this item.' : ''));
                     await loadItems();
-                    showCatalog();
+                    const idNote = data.requires_id_surrender
+                        ? ' Remember to bring your school ID—it is held while you borrow this item.'
+                        : '';
+                    showHeroResult(
+                        true,
+                        'Borrow Request Submitted',
+                        `Your request for ${selectedItem.name} has been submitted for review by a working scholar.${idNote}`,
+                        true
+                    );
                 } else {
-                    alert(data.error || 'Could not submit the request.');
-                    detailActionBtn.disabled = false;
+                    showHeroResult(
+                        false,
+                        'Request Not Submitted',
+                        data.error || 'Could not submit the borrow request.',
+                        false
+                    );
                 }
             } catch (err) {
-                alert('Could not reach the server.');
-                detailActionBtn.disabled = false;
+                showHeroResult(
+                    false,
+                    'Connection Error',
+                    'Could not reach the server. Please check your connection and try again.',
+                    false
+                );
+            } finally {
+                confirmBorrowHeroBtn.disabled = false;
             }
         });
     }

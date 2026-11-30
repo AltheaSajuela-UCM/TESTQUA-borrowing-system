@@ -360,6 +360,71 @@
 
     </main>
 
+    <!-- BORROWER WAIVER & CONFIRMATION HERO CARD POPUP -->
+    <div class="hero-modal-backdrop" id="waiverHeroModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="heroWaiverTitle">
+        <div class="hero-card" id="waiverHeroCard">
+            <div class="hero-card-banner">
+                <span class="hero-pill" id="heroCardBadge">Borrower Waiver</span>
+                <button type="button" class="hero-close-btn" id="closeHeroModalBtn" aria-label="Close">✕</button>
+                <h2 class="hero-card-title" id="heroWaiverTitle">Item Borrowing Waiver</h2>
+                <p class="hero-card-subtitle" id="heroWaiverSubtitle">Review the borrowing terms before submitting your request.</p>
+            </div>
+
+            <div class="hero-card-body" id="heroFormSection">
+                <div class="hero-summary-row">
+                    <div>
+                        <div class="hero-summary-label">Item</div>
+                        <div class="hero-summary-value" id="heroItemName">—</div>
+                    </div>
+                    <div>
+                        <div class="hero-summary-label">Item Code</div>
+                        <div class="hero-summary-value" id="heroItemCode">—</div>
+                    </div>
+                    <div>
+                        <div class="hero-summary-label">Expected Return</div>
+                        <div class="hero-summary-value" id="heroReturnDate">—</div>
+                    </div>
+                </div>
+
+                <div class="hero-waiver-box" id="heroWaiverBox">
+                    <div class="hero-waiver-heading" id="heroWaiverHeading">Borrower Waiver & Responsibility Terms</div>
+                    <p class="hero-waiver-text" id="heroWaiverText">
+                        I will take proper care of this item and return it on or before the agreed return date.
+                        I accept responsibility for any loss, damage, or late return and agree to abide by the
+                        Student Affairs Office (SAO) borrowing terms.
+                    </p>
+                </div>
+
+                <div class="hero-id-notice" id="heroIdNotice" style="display: none;">
+                    <strong>School ID Required:</strong> Bring your physical school ID—it will be held while you borrow this item.
+                </div>
+
+                <label class="hero-agree-label" id="heroAgreeRow">
+                    <input type="checkbox" id="heroWaiverCheckbox">
+                    <span>I have read and agree to the borrower waiver and borrowing terms above.</span>
+                </label>
+
+                <div class="hero-error-msg" id="heroErrorMsg" style="display: none;"></div>
+
+                <div class="hero-card-actions">
+                    <button type="button" class="btn-secondary hero-cancel-btn" id="cancelHeroBtn">Cancel</button>
+                    <button type="button" class="btn-primary hero-confirm-btn" id="confirmBorrowHeroBtn">Accept & Submit Request</button>
+                </div>
+            </div>
+
+            <div class="hero-card-body hero-status-section" id="heroResultSection" style="display: none;">
+                <div class="hero-result-icon" id="heroResultIcon">✓</div>
+                <h3 class="hero-result-title" id="heroResultTitle">Borrow Request Submitted</h3>
+                <p class="hero-result-text" id="heroResultText">
+                    Your request has been sent. A working scholar will review it shortly.
+                </p>
+                <div class="hero-card-actions">
+                    <button type="button" class="btn-primary" id="doneHeroBtn">Back to Catalog</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         function goBack() {
             if (window.history.length > 1) {
